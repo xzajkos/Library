@@ -1,13 +1,16 @@
+from datetime import datetime
 from typing import Optional
 from library import LibraryManager
 from models import Book, Member, Transaction
 from utils import format_date, validate_email, validate_isbn
+from reports import ReportGenerator
 
 
 class CLI:
     
     def __init__(self, library_manager: LibraryManager):
         self.library = library_manager
+        self.report_gen = ReportGenerator(library_manager)
     
     def display_menu(self):
         print("\n" + "="*60)
@@ -22,7 +25,8 @@ class CLI:
         print("7. View member borrows")
         print("8. View overdue books")
         print("9. Statistics")
-        print("10. Exit")
+        print("10. Generate reports")
+        print("11. Exit")
         print("="*60)
     
     def display_book(self, book: Book):
@@ -228,6 +232,33 @@ class CLI:
         print(f"Overdue books: {stats['overdue']}")
         print("="*60)
     
+    def generate_reports(self):
+        print("\n--- Generate Reports ---")
+        print("1. Books catalog report")
+        print("2. Members report")
+        print("3. Transactions report")
+        
+        choice = input("Select report type: ").strip()
+        
+        if choice == '1':
+            report = self.report_gen.generate_books_report()
+            filename = f"books_report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.txt"
+            self.report_gen.save_report(report, filename)
+        elif choice == '2':
+            report = self.report_gen.generate_members_report()
+            filename = f"members_report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.txt"
+            self.report_gen.save_report(report, filename)
+        elif choice == '3':
+            try:
+                days = int(input("Number of days (default 30): ").strip() or "30")
+            except ValueError:
+                days = 30
+            report = self.report_gen.generate_transactions_report(days)
+            filename = f"transactions_report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.txt"
+            self.report_gen.save_report(report, filename)
+        else:
+            print("Invalid option!")
+    
     def run(self):
         while True:
             self.display_menu()
@@ -252,6 +283,8 @@ class CLI:
             elif choice == '9':
                 self.show_statistics()
             elif choice == '10':
+                self.generate_reports()
+            elif choice == '11':
                 print("\nGoodbye!")
                 break
             else:
