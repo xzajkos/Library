@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import List
 from library import LibraryManager
 from models import Book, Member, Transaction
@@ -48,7 +48,7 @@ class ReportGenerator:
     
     def generate_transactions_report(self, days: int = 30) -> str:
         cursor = self.library.db.conn.cursor()
-        cutoff_date = (datetime.now() - datetime.timedelta(days=days)).isoformat()
+        cutoff_date = (datetime.now() - timedelta(days=days)).isoformat()
         
         cursor.execute("""
             SELECT * FROM transactions 
@@ -57,7 +57,20 @@ class ReportGenerator:
         """, (cutoff_date,))
         
         rows = cursor.fetchall()
-        transactions = [self.library._row_to_transaction(row) for row in rows]
+        
+        def _row_to_transaction(row):
+            return Transaction(
+                id=row['id'],
+                book_id=row['book_id'],
+                member_id=row['member_id'],
+                transaction_type=row['transaction_type'],
+                transaction_date=row['transaction_date'],
+                due_date=row['due_date'],
+                return_date=row['return_date'],
+                status=row['status']
+            )
+        
+        transactions = [_row_to_transaction(row) for row in rows]
         
         report = f"TRANSACTIONS REPORT (Last {days} days)\n"
         report += "=" * 60 + "\n"
