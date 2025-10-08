@@ -1,3 +1,4 @@
+import sqlite3
 from datetime import datetime, timedelta
 from typing import List, Optional, Dict
 from database import Database
@@ -269,6 +270,72 @@ class LibraryManager:
         rows = cursor.fetchall()
         
         return [self._row_to_transaction(row) for row in rows]
+    
+    def update_member(self, member_id: int, name: Optional[str] = None,
+                     email: Optional[str] = None, phone: Optional[str] = None,
+                     address: Optional[str] = None, active: Optional[bool] = None) -> Optional[Member]:
+        member = self.get_member(member_id)
+        if not member:
+            return None
+        
+        updates = []
+        params = []
+        
+        if name is not None:
+            if not name.strip():
+                raise ValueError("Name cannot be empty")
+            updates.append("name = ?")
+            params.append(name)
+        
+        if email is not None:
+            if not email.strip():
+                raise ValueError("Email cannot be empty")
+            updates.append("email = ?")
+            params.append(email)
+        
+        if phone is not None:
+            updates.append("phone = ?")
+            params.append(phone)
+        
+        if address is not None:
+            updates.append("address = ?")
+            params.append(address)
+        
+        if active is not None:
+            updates.append("active = ?")
+            params.append(1 if active else 0)
+        
+        if not updates:
+            return member
+        
+        params.append(member_id)
+        
+        cursor = self.db.conn.cursor()
+        try:
+            cursor.execute(
+                f"UPDATE members SET {', '.join(updates)} WHERE id = ?",
+                params
+            )
+            self.db.conn.commit()
+            return self.get_member(member_id)
+        except sqlite3.IntegrityError:
+            raise ValueError("Email already exists")
+    
+    def delete_book(self, book_id: int) -> bool:
+        book = self.get_book(book_id)
+        if not book:
+            return False
+        
+        cursor = self.db.conn.cursor()
+        cursor.execute("SELECT COUNT(*) FROM transactions WHERE book_id = ? AND status = 'active'", (book_id,))
+        active_transactions = cursor.fetchone()[0]
+        
+        if active_transactions > 0:
+            raise ValueError("Cannot delete book with active transactions")
+        
+        cursor.execute("DELETE FROM books WHERE id = ?", (book_id,))
+        self.db.conn.commit()
+        return True
     
     def get_statistics(self) -> Dict:
         cursor = self.db.conn.cursor()
