@@ -24,9 +24,11 @@ class CLI:
         print("6. Return book")
         print("7. View member borrows")
         print("8. View overdue books")
-        print("9. Statistics")
-        print("10. Generate reports")
-        print("11. Exit")
+        print("9. Update member")
+        print("10. Delete book")
+        print("11. Statistics")
+        print("12. Generate reports")
+        print("13. Exit")
         print("="*60)
     
     def display_book(self, book: Book):
@@ -232,6 +234,74 @@ class CLI:
         print(f"Overdue books: {stats['overdue']}")
         print("="*60)
     
+    def update_member(self):
+        print("\n--- Update Member ---")
+        try:
+            member_id = int(input("Member ID: ").strip())
+        except ValueError:
+            print("Error: Invalid member ID!")
+            return
+        
+        member = self.library.get_member(member_id)
+        if not member:
+            print("Member not found!")
+            return
+        
+        self.display_member(member)
+        print("\nLeave fields empty to keep current values.")
+        
+        name = input(f"Name [{member.name}]: ").strip()
+        email = input(f"Email [{member.email}]: ").strip()
+        phone = input(f"Phone [{member.phone}]: ").strip()
+        address = input(f"Address [{member.address}]: ").strip()
+        
+        active_input = input(f"Active? (y/n) [{'y' if member.active else 'n'}]: ").strip().lower()
+        active = None
+        if active_input:
+            active = active_input == 'y'
+        
+        try:
+            updated = self.library.update_member(
+                member_id,
+                name if name else None,
+                email if email else None,
+                phone if phone else None,
+                address if address else None,
+                active
+            )
+            if updated:
+                print("\nMember updated successfully!")
+                self.display_member(updated)
+        except ValueError as e:
+            print(f"\nError: {e}")
+    
+    def delete_book(self):
+        print("\n--- Delete Book ---")
+        try:
+            book_id = int(input("Book ID: ").strip())
+        except ValueError:
+            print("Error: Invalid book ID!")
+            return
+        
+        book = self.library.get_book(book_id)
+        if not book:
+            print("Book not found!")
+            return
+        
+        self.display_book(book)
+        confirm = input(f"\nAre you sure you want to delete this book? (y/n): ").strip().lower()
+        
+        if confirm == 'y':
+            try:
+                if self.library.delete_book(book_id):
+                    print("\nBook deleted successfully!")
+                else:
+                    print("\nError: Could not delete book!")
+            except ValueError as e:
+                print(f"\nError: {e}")
+        else:
+            print("Deletion cancelled.")
+    
     def generate_reports(self):
         print("\n--- Generate Reports ---")
         print("1. Books catalog report")
@@ -281,10 +351,14 @@ class CLI:
             elif choice == '8':
                 self.view_overdue()
             elif choice == '9':
-                self.show_statistics()
+                self.update_member()
             elif choice == '10':
-                self.generate_reports()
+                self.delete_book()
             elif choice == '11':
+                self.show_statistics()
+            elif choice == '12':
+                self.generate_reports()
+            elif choice == '13':
                 print("\nGoodbye!")
                 break
             else:
