@@ -337,6 +337,47 @@ class LibraryManager:
         self.db.conn.commit()
         return True
     
+    def get_popular_books(self, limit: int = 10) -> List[Book]:
+        cursor = self.db.conn.cursor()
+        cursor.execute("""
+            SELECT b.*, COUNT(t.id) as borrow_count
+            FROM books b
+            LEFT JOIN transactions t ON b.id = t.book_id
+            GROUP BY b.id
+            ORDER BY borrow_count DESC, b.title
+            LIMIT ?
+        """, (limit,))
+        rows = cursor.fetchall()
+        return [self._row_to_book(row) for row in rows]
+    
+    def get_member_activity(self, member_id: int) -> Dict:
+        cursor = self.db.conn.cursor()
+        
+        cursor.execute("""
+            SELECT COUNT(*) FROM transactions 
+            WHERE member_id = ? AND transaction_type = 'borrow'
+        """, (member_id,))
+        total_borrows = cursor.fetchone()[0]
+        
+        cursor.execute("""
+            SELECT COUNT(*) FROM transactions 
+            WHERE member_id = ? AND status = 'active' AND transaction_type = 'borrow'
+        """, (member_id,))
+        active_borrows = cursor.fetchone()[0]
+        
+        cursor.execute("""
+            SELECT COUNT(*) FROM transactions 
+            WHERE member_id = ? AND status = 'active' 
+            AND transaction_type = 'borrow' AND due_date < ?
+        """, (member_id, datetime.now().isoformat()))
+        overdue_count = cursor.fetchone()[0]
+        
+        return {
+            'total_borrows': total_borrows,
+            'active_borrows': active_borrows,
+            'overdue': overdue_count
+        }
+    
     def get_statistics(self) -> Dict:
         cursor = self.db.conn.cursor()
         
