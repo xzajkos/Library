@@ -26,9 +26,11 @@ class CLI:
         print("8. View overdue books")
         print("9. Update member")
         print("10. Delete book")
-        print("11. Statistics")
-        print("12. Generate reports")
-        print("13. Exit")
+        print("11. View popular books")
+        print("12. View member activity")
+        print("13. Statistics")
+        print("14. Generate reports")
+        print("15. Exit")
         print("="*60)
     
     def display_book(self, book: Book):
@@ -302,6 +304,40 @@ class CLI:
         else:
             print("Deletion cancelled.")
     
+    def view_popular_books(self):
+        print("\n--- Popular Books ---")
+        try:
+            limit = int(input("Number of books to show (default 10): ").strip() or "10")
+        except ValueError:
+            limit = 10
+        
+        books = self.library.get_popular_books(limit)
+        if not books:
+            print("\nNo books found.")
+            return
+        
+        print(f"\nTop {len(books)} most borrowed books:")
+        self.display_books(books)
+    
+    def view_member_activity(self):
+        print("\n--- Member Activity ---")
+        try:
+            member_id = int(input("Member ID: ").strip())
+        except ValueError:
+            print("Error: Invalid member ID!")
+            return
+        
+        member = self.library.get_member(member_id)
+        if not member:
+            print("Member not found!")
+            return
+        
+        activity = self.library.get_member_activity(member_id)
+        print(f"\nActivity for {member.name}:")
+        print(f"Total borrows: {activity['total_borrows']}")
+        print(f"Active borrows: {activity['active_borrows']}")
+        print(f"Overdue books: {activity['overdue']}")
+    
     def generate_reports(self):
         print("\n--- Generate Reports ---")
         print("1. Books catalog report")
@@ -355,10 +391,14 @@ class CLI:
             elif choice == '10':
                 self.delete_book()
             elif choice == '11':
-                self.show_statistics()
+                self.view_popular_books()
             elif choice == '12':
-                self.generate_reports()
+                self.view_member_activity()
             elif choice == '13':
+                self.show_statistics()
+            elif choice == '14':
+                self.generate_reports()
+            elif choice == '15':
                 print("\nGoodbye!")
                 break
             else:
